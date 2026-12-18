@@ -157,7 +157,14 @@ void ESPNowAutoPairing::deletePeer(const uint8_t* mac_addr) {
     esp_now_del_peer(mac_addr);
 }
 
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
+void ESPNowAutoPairing::OnDataSent(const esp_now_send_info_t *tx_info, esp_now_send_status_t status) {
+    if (tx_info == nullptr || tx_info->des_addr == nullptr) return;
+    const uint8_t *mac_addr = tx_info->des_addr;
+#else
 void ESPNowAutoPairing::OnDataSent(const uint8_t *mac_addr, esp_now_send_status_t status) {
+    if (mac_addr == nullptr) return;
+#endif
     char macStr[18];
     snprintf(macStr, sizeof(macStr), "%02X:%02X:%02X:%02X:%02X:%02X",
              mac_addr[0], mac_addr[1], mac_addr[2], mac_addr[3], mac_addr[4], mac_addr[5]);
@@ -167,8 +174,14 @@ void ESPNowAutoPairing::OnDataSent(const uint8_t *mac_addr, esp_now_send_status_
     Serial.println(status == ESP_NOW_SEND_SUCCESS ? "Delivery Success" : "Delivery Fail");
 }
 
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 1, 0)
+void ESPNowAutoPairing::OnDataRecv(const esp_now_recv_info_t *esp_now_info, const uint8_t *incomingData, int data_len) {
+    if (_instance == nullptr || esp_now_info == nullptr || esp_now_info->src_addr == nullptr) return;
+    const uint8_t *mac_addr = esp_now_info->src_addr;
+#else
 void ESPNowAutoPairing::OnDataRecv(const uint8_t *mac_addr, const uint8_t *incomingData, int data_len) {
-    if (_instance == nullptr) return;
+    if (_instance == nullptr || mac_addr == nullptr) return;
+#endif
 
     char macStr[18];
     snprintf(macStr, sizeof(macStr), "%02X:%02X:%02X:%02X:%02X:%02X",
