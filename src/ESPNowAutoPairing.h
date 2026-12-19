@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 #include <esp_now.h>
+#include <esp_idf_version.h>
 #include <WiFi.h>
 #include <EEPROM.h>
 
@@ -61,8 +62,16 @@ private:
     void deletePeer(const uint8_t* mac_addr);
 
     // ESP-NOWコールバック関数
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
+    static void OnDataSent(const esp_now_send_info_t *tx_info, esp_now_send_status_t status);
+#else
     static void OnDataSent(const uint8_t *mac_addr, esp_now_send_status_t status);
+#endif
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 1, 0)
+    static void OnDataRecv(const esp_now_recv_info_t *esp_now_info, const uint8_t *incomingData, int data_len);
+#else
     static void OnDataRecv(const uint8_t *mac_addr, const uint8_t *incomingData, int data_len);
+#endif
 
     // 外部からアクセスできるようにするためのフレンド関数または静的メンバ
     static ESPNowAutoPairing* _instance;
